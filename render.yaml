@@ -1,20 +1,22 @@
 # Render Blueprint for this app: https://render.com/docs/blueprint-spec
 #
-# Creates one web service (the Node app, serving both the API and the built
-# website) and one managed PostgreSQL database. File storage is NOT created
-# here: Render has no S3-compatible storage, so set STORAGE_DRIVER=s3 and the
-# S3_* variables by hand in the dashboard (see the deployment checklist),
-# pointing at a Cloudflare R2 bucket or another S3-compatible provider.
+# Free setup: one Render free Web Service (sleeps after 15 min idle, wakes in
+# 30-50s on the next visit) + an external free Neon Postgres database, since
+# Render's own free Postgres is deleted after 30 days. File storage is NOT
+# created here either: point STORAGE_DRIVER=s3 at a Cloudflare R2 bucket by
+# hand in the dashboard (see the deployment checklist).
 #
 # To use this file: push it to the repo, then in the Render dashboard choose
 # "New +" -> "Blueprint" and point it at this repository. Render reads this
-# file and proposes the resources below for you to approve.
+# file and proposes the web service below for you to approve. DATABASE_URL
+# has no value here on purpose -- paste your Neon connection string into it
+# by hand in the Render dashboard after the blueprint is created.
 
 services:
   - type: web
     name: abc-pharmacy-website
     runtime: node
-    plan: starter
+    plan: free
     region: singapore
     buildCommand: npm ci && npm run build && npm run db:migrate
     startCommand: npm start
@@ -23,18 +25,9 @@ services:
         value: production
       - key: TRUST_PROXY
         value: "1"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: abc-pharmacy-db
-          property: connectionString
       - key: STORAGE_DRIVER
         value: s3
       # Set these by hand in the Render dashboard after the blueprint is created
-      # (never commit real values): APP_ORIGIN, S3_BUCKET, S3_REGION,
-      # S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, and optionally
-      # SMTP_URL / MAIL_FROM.
-
-databases:
-  - name: abc-pharmacy-db
-    plan: basic-256mb
-    region: singapore
+      # (never commit real values): DATABASE_URL (your Neon connection string),
+      # APP_ORIGIN, S3_BUCKET, S3_REGION, S3_ENDPOINT, S3_ACCESS_KEY_ID,
+      # S3_SECRET_ACCESS_KEY, and optionally SMTP_URL / MAIL_FROM.
