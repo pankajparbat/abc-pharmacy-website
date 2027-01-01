@@ -1,0 +1,283 @@
+// One pharmacy, one database. There is deliberately no tenant or pharmacy id on any table:
+// pharmacy_profile, pharmacy_licence and website_settings hold exactly one row (id = 1, enforced
+// by a CHECK constraint in the migrations).
+//
+// is_demo marks made-up records. Only the seed sets it, and it can only ever be cleared.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PharmacyType {
+  RETAIL
+  HOSPITAL
+}
+
+/// OWNER_SUBMITTED is the default. INDEPENDENTLY_CHECKED needs a source, a date and a reference.
+enum VerificationStatus {
+  OWNER_SUBMITTED
+  INDEPENDENTLY_CHECKED
+}
+
+enum StockStatus {
+  IN_STOCK
+  LIMITED
+  OUT_OF_STOCK
+}
+
+enum DocumentKind {
+  DRUG_LICENCE
+  PHARMACIST_REGISTRATION
+  LOGO
+  PHARMACIST_PHOTO
+}
+
+model AdminUser {
+  id                Int            @id @default(autoincrement())
+  name              String
+  email             String         @unique
+  passwordHash      String         @map("password_hash")
+  failedLogins      Int            @default(0) @map("failed_logins")
+  lockedUntil       DateTime?      @map("locked_until") @db.Timestamptz
+  lastLoginAt       DateTime?      @map("last_login_at") @db.Timestamptz
+  passwordChangedAt DateTime       @default(now()) @map("password_changed_at") @db.Timestamptz
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  sessions          AdminSession[]
+
+  @@map("admin_users")
+}
+
+/// Backs the HTTP-only cookie. Only a SHA-256 of the token is stored.
+model AdminSession {
+  tokenHash  String    @id @map("token_hash")
+  adminId    Int       @map("admin_id")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  userAgent  String?   @map("user_agent")
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("admin_sessions")
+}
+
+model PharmacyProfile {
+  id              Int               @id @default(1)
+  name            String
+  tagline         String            @default("")
+  about           String            @default("")
+  type            PharmacyType      @default(RETAIL)
+  hospitalName    String?           @map("hospital_name")
+  ownerName       String            @default("") @map("owner_name")
+  establishedYear Int?              @map("established_year")
+  addressLine1    String            @map("address_line1")
+  addressLine2    String            @default("") @map("address_line2")
+  city            String
+  district        String
+  state           String            @default("Uttar Pradesh")
+  pincode         String
+  phone           String
+  whatsapp        String            @default("")
+  email           String
+  mapUrl          String            @default("") @map("map_url")
+  isDemo          Boolean           @default(false) @map("is_demo")
+  /// [{ day: 0-6, open: "09:00", close: "22:00", closed: false }]
+  openingHours    Json              @map("opening_hours")
+  logoId          String?           @map("logo_id") @db.Uuid
+  logo            UploadedDocument? @relation("Logo", fields: [logoId], references: [id], onDelete: SetNull)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("pharmacy_profile")
+}
+
+model PharmacyLicence {
+  id                    Int                @id @default(1)
+  /// [{ type: "Form 20: …", number: "…" }], at least one
+  numbers               Json
+  isDemo                Boolean            @default(false) @map("is_demo")
+  licenceHolder         String             @map("licence_holder")
+  premisesAddress       String             @map("premises_address")
+  issuingAuthority      String             @default("") @map("issuing_authority")
+  issueDate             DateTime?          @map("issue_date") @db.Date
+  validUntil            DateTime?          @map("valid_until") @db.Date
+  isPublished           Boolean            @default(true) @map("is_published")
+  documentId            String?            @map("document_id") @db.Uuid
+  document              UploadedDocument?  @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  showDocument          Boolean            @default(false) @map("show_document")
+  verification          VerificationStatus @default(OWNER_SUBMITTED)
+  verificationSource    String?            @map("verification_source")
+  verificationReference String?            @map("verification_reference")
+  verifiedOn            DateTime?          @map("verified_on") @db.Date
+  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("pharmacy_licence")
+}
+
+model Pharmacist {
+  id                    Int                @id @default(autoincrement())
+  fullName              String             @map("full_name")
+  isDemo                Boolean            @default(false) @map("is_demo")
+  registrationNumber    String             @unique @map("registration_number")
+  council               String             @default("Uttar Pradesh Pharmacy Council")
+  qualification         String
+  dutyHours             String             @default("") @map("duty_hours")
+  registrationValidTo   DateTime?          @map("registration_valid_to") @db.Date
+  isPublished           Boolean            @default(false) @map("is_published")
+  /// When the pharmacist agreed to their name, photo and number being published.
+  consentRecordedOn     DateTime?          @map("consent_recorded_on") @db.Date
+  photoId               String?            @map("photo_id") @db.Uuid
+  photo                 UploadedDocument?  @relation("Photo", fields: [photoId], references: [id], onDelete: SetNull)
+  registrationDocId     String?            @map("registration_doc_id") @db.Uuid
+  registrationDoc       UploadedDocument?  @relation("RegistrationDoc", fields: [registrationDocId], references: [id], onDelete: SetNull)
+  verification          VerificationStatus @default(OWNER_SUBMITTED)
+  verificationSource    String?            @map("verification_source")
+  verificationReference String?            @map("verification_reference")
+  verifiedOn            DateTime?          @map("verified_on") @db.Date
+  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("pharmacists")
+}
+
+model Medicine {
+  id                   Int            @id @default(autoincrement())
+  name                 String
+  brandName            String         @map("brand_name")
+  genericName          String         @map("generic_name")
+  manufacturer         String
+  composition          String
+  strength             String         @default("")
+  dosageForm           String         @map("dosage_form")
+  packSize             String         @map("pack_size")
+  category             String
+  prescriptionRequired Boolean        @default(false) @map("prescription_required")
+  isArchived           Boolean        @default(false) @map("is_archived")
+  isDemo               Boolean        @default(false) @map("is_demo")
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  stock                MedicineStock?
+
+  @@unique([brandName, strength, dosageForm, packSize, manufacturer])
+  @@index([isArchived, name])
+  @@map("medicines")
+}
+
+/// The working (draft) stock. The public site never reads this; it reads the latest disclosure.
+model MedicineStock {
+  medicineId Int         @id @map("medicine_id")
+  status     StockStatus @default(OUT_OF_STOCK)
+  quantity   Int?
+  updatedAt  DateTime    @default(now()) @map("updated_at") @db.Timestamptz
+  medicine   Medicine    @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+
+  @@map("medicine_stock")
+}
+
+/// Append-only. A trigger in the migration rejects UPDATE and DELETE.
+model StockDisclosure {
+  id              Int      @id @default(autoincrement())
+  version         Int      @unique
+  publishedAt     DateTime @default(now()) @map("published_at") @db.Timestamptz
+  publishedBy     String   @map("published_by")
+  note            String   @default("")
+  itemCount       Int      @map("item_count")
+  inStockCount    Int      @map("in_stock_count")
+  limitedCount    Int      @map("limited_count")
+  outOfStockCount Int      @map("out_of_stock_count")
+  /// True when any medicine in this version was demo data.
+  isDemo          Boolean  @default(false) @map("is_demo")
+  snapshot        Json
+  changes         Json
+  checksum        String
+
+  @@map("stock_disclosure_history")
+}
+
+model HospitalPricing {
+  id           Int      @id @default(autoincrement())
+  manufacturer String
+  brandName    String   @map("brand_name")
+  genericName  String   @map("generic_name")
+  packSize     String   @default("") @map("pack_size")
+  ptr          Decimal  @db.Decimal(12, 2)
+  ptc          Decimal  @db.Decimal(12, 2)
+  isPublished  Boolean  @default(true) @map("is_published")
+  isDemo       Boolean  @default(false) @map("is_demo")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([manufacturer, brandName, packSize])
+  @@map("hospital_pricing")
+}
+
+model UploadedDocument {
+  id            String            @id @default(uuid()) @db.Uuid
+  kind          DocumentKind
+  originalName  String            @map("original_name")
+  mimeType      String            @map("mime_type")
+  sizeBytes     Int               @map("size_bytes")
+  storageKey    String            @unique @map("storage_key")
+  sha256        String
+  uploadedBy    String            @map("uploaded_by")
+  isDemo        Boolean           @default(false) @map("is_demo")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  logoFor       PharmacyProfile[] @relation("Logo")
+  licences      PharmacyLicence[]
+  photoFor      Pharmacist[]      @relation("Photo")
+  registrations Pharmacist[]      @relation("RegistrationDoc")
+
+  @@map("uploaded_documents")
+}
+
+/// Append-only, like stock_disclosure_history.
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  actor     String
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  summary   String
+  changes   Json?
+  ip        String?
+
+  @@index([createdAt])
+  @@index([entity])
+  @@map("audit_logs")
+}
+
+model WebsiteSettings {
+  id                     Int       @id @default(1)
+  siteUrl                String    @map("site_url")
+  /// True until the owner goes live. Shows a banner and blocks search engines. Only POST /admin/launch changes it.
+  demoMode               Boolean   @default(true) @map("demo_mode")
+  launchedAt             DateTime? @map("launched_at") @db.Timestamptz
+  /// Which copy of the signed UP FSDA order the owner read, from whom, and when.
+  orderReference         String    @default("") @map("order_reference")
+  orderSource            String    @default("") @map("order_source")
+  orderCheckedOn         DateTime? @map("order_checked_on") @db.Date
+  /// Who confirmed that the website address and format are acceptable, with the letter or email reference.
+  confirmedBy            String    @default("") @map("confirmed_by")
+  confirmationReference  String    @default("") @map("confirmation_reference")
+  confirmedOn            DateTime? @map("confirmed_on") @db.Date
+  heroHeading            String    @map("hero_heading")
+  heroText               String    @map("hero_text")
+  announcement           String    @default("")
+  metaDescription        String    @default("") @map("meta_description")
+  showQuantities         Boolean   @default(false) @map("show_quantities")
+  pricingEnabled         Boolean   @default(false) @map("pricing_enabled")
+  disclosureIntervalDays Int       @default(7) @map("disclosure_interval_days")
+  disclosureTime         String    @default("20:00") @map("disclosure_time")
+  reminderLeadHours      Int       @default(24) @map("reminder_lead_hours")
+  reminderEmail          String    @default("") @map("reminder_email")
+  lastReminderAt         DateTime? @map("last_reminder_at") @db.Timestamptz
+  privacyContactName     String    @default("") @map("privacy_contact_name")
+  privacyContactEmail    String    @default("") @map("privacy_contact_email")
+  privacyUpdatedOn       DateTime? @map("privacy_updated_on") @db.Date
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("website_settings")
+}
