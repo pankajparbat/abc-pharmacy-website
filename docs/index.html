@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABC Pharmacy &mdash; static preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Layout idea: this is a read-only, no-backend snapshot for GitHub Pages: header + hero,
+     a square card grid of the baked-in demo stock, then licence/pharmacist/contact sections,
+     all on one scrolling page since there is no server to route or filter with. */
+  :root {
+    --bg: #f5f7f6;
+    --surface: #ffffff;
+    --ink: #0f2e2a;
+    --muted: #5c736c;
+    --line: #dde6e1;
+    --accent: #0f5f3f;
+    --accent-ink: #ffffff;
+    --accent-soft: #e4f1e9;
+    --warn: #9a6b07;
+    --warn-soft: #fbf1da;
+    --danger: #a4271f;
+    --danger-soft: #fbe7e5;
+    --good: #1c7a42;
+    --good-soft: #e7f5ec;
+    --font-display: 'Manrope', 'Segoe UI', sans-serif;
+    --font-body: 'Source Sans 3', 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, .display { font-family: var(--font-display); text-wrap: balance; }
+  a { color: var(--accent); }
+
+  .notice {
+    background: var(--warn-soft); color: var(--warn);
+    text-align: center; font-size: 0.82rem; font-weight: 600;
+    padding: 8px 16px; border-bottom: 1px solid var(--line);
+  }
+  .notice b { text-decoration: underline; }
+
+  header.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 28px; border-bottom: 1px solid var(--line);
+    background: var(--surface); position: sticky; top: 0; z-index: 5;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: var(--accent-ink);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-family: var(--font-display);
+  }
+  .brand-text h1 { margin: 0; font-size: 1.1rem; }
+  .brand-text p { margin: 0; font-size: 0.78rem; color: var(--muted); }
+  nav { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.88rem; font-weight: 600; }
+  nav a { text-decoration: none; color: var(--ink); }
+  nav a:hover { color: var(--accent); }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 0 28px 80px; }
+
+  .hero { padding: 48px 0 32px; max-width: 640px; }
+  .hero h2 { font-size: 2rem; margin: 0 0 10px; }
+  .hero p { margin: 0; color: var(--muted); line-height: 1.55; }
+
+  .demo-pill {
+    display: inline-block; background: var(--danger-soft); color: var(--danger);
+    font-weight: 700; font-size: 0.68rem; letter-spacing: 0.03em; border-radius: 999px;
+    padding: 2px 10px; margin-right: 6px; vertical-align: middle;
+  }
+
+  section { padding: 36px 0; border-top: 1px solid var(--line); }
+  section h2 { font-size: 1.4rem; margin: 0 0 6px; }
+  section > p.lede { color: var(--muted); margin: 0 0 20px; max-width: 640px; }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .filters button {
+    font-family: var(--font-body); border: 1px solid var(--line); background: var(--surface);
+    color: var(--muted); border-radius: 999px; padding: 7px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  }
+  .filters button.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .search-row { margin-bottom: 18px; }
+  .search-row input {
+    width: 100%; max-width: 420px; font-family: var(--font-body); font-size: 0.92rem;
+    padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px;
+  }
+  .med-card {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .med-art {
+    position: relative; aspect-ratio: 1 / 1; background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  .med-art svg { width: 100%; height: 100%; }
+  .chip {
+    position: absolute; font-size: 0.64rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+  }
+  .chip.stock { top: 7px; right: 7px; }
+  .chip.stock.IN_STOCK { background: var(--good-soft); color: var(--good); }
+  .chip.stock.LIMITED { background: var(--warn-soft); color: var(--warn); }
+  .chip.stock.OUT_OF_STOCK { background: var(--danger-soft); color: var(--danger); }
+  .chip.demo { top: 7px; left: 7px; background: var(--danger); color: #fff; }
+  .med-body { padding: 10px 11px 12px; }
+  .med-body h3 { margin: 0; font-size: 0.88rem; line-height: 1.25; }
+  .med-body p { margin: 3px 0 0; font-size: 0.74rem; color: var(--muted); }
+
+  .count { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
+
+  .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 28px; }
+  .info-grid dt { font-size: 0.76rem; color: var(--muted); margin: 0; }
+  .info-grid dd { font-size: 0.92rem; margin: 2px 0 12px; }
+
+  table.hours { border-collapse: collapse; font-size: 0.88rem; }
+  table.hours td { padding: 4px 16px 4px 0; }
+  table.hours td:first-child { color: var(--muted); }
+
+  footer { text-align: center; padding: 24px; color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--line); }
+  footer a { color: var(--accent); }
+
+  @media (max-width: 480px) {
+    header.top { padding: 14px 16px; }
+    main { padding: 0 16px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="notice">Static preview on GitHub Pages &mdash; read-only snapshot of demo data, baked in at build time. <b>No sign-in, no live stock, no server.</b> The real app runs elsewhere.</div>
+
+<header class="top">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">Rx</div>
+    <div class="brand-text">
+      <h1 id="siteName">ABC Pharmacy</h1>
+      <p id="siteTagline">Loading&hellip;</p>
+    </div>
+  </div>
+  <nav>
+    <a href="#stock">Medicine stock</a>
+    <a href="#licence">Drug licence</a>
+    <a href="#pharmacist">Pharmacist</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main>
+  <div class="hero">
+    <h2 id="heroHeading">Check your medicine before you visit</h2>
+    <p id="heroText">Search the stock we publish every week, then call us or come to the counter with your prescription.</p>
+  </div>
+
+  <section id="stock">
+    <h2>Medicine stock</h2>
+    <p class="lede"><span class="demo-pill">DEMO DATA</span>Every item below is made up, exactly as it appears in the live demo. This page filters the baked-in list in your browser &mdash; there is no server to query.</p>
+    <div class="search-row"><input type="search" id="searchBox" placeholder="Search by name, brand or generic name"></div>
+    <div class="filters" id="categoryFilters"></div>
+    <div class="filters" id="statusFilters"></div>
+    <p class="count" id="resultCount"></p>
+    <div class="grid" id="medGrid"></div>
+  </section>
+
+  <section id="licence">
+    <h2>Drug licence <span class="demo-pill">DEMO DATA</span></h2>
+    <dl class="info-grid" id="licenceGrid"></dl>
+  </section>
+
+  <section id="pharmacist">
+    <h2>Registered pharmacist <span class="demo-pill">DEMO DATA</span></h2>
+    <dl class="info-grid" id="pharmacistGrid"></dl>
+  </section>
+
+  <section id="about">
+    <h2>About</h2>
+    <p id="aboutText" style="max-width:640px; white-space:pre-line; color:var(--muted); line-height:1.6;"></p>
+  </section>
+
+  <section id="contact">
+    <h2>Contact &amp; hours</h2>
+    <div class="info-grid">
+      <div>
+        <dt style="font-size:0.76rem;color:var(--muted);">Address</dt>
+        <dd id="addressText" style="font-size:0.92rem;"></dd>
+        <dt style="font-size:0.76rem;color:var(--muted);">Phone</dt>
+        <dd id="phoneText" style="font-size:0.92rem;"></dd>
+      </div>
+      <div>
+        <dt style="font-size:0.76rem;color:var(--muted);margin-bottom:6px;">Opening hours</dt>
+        <table class="hours" id="hoursTable"></table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Static GitHub Pages preview, generated from the demo app&rsquo;s own public API. The working app (sign-in, live stock edits, reports) runs on its own hosted server, not here. &middot;
+  <a href="https://github.com/pankajparbat/abc-pharmacy-website" target="_blank" rel="noreferrer">Source on GitHub</a>
+</footer>
+
+<script>
+(function () {
+  const ICONS = {
+    Tablet: (c) => `<rect width="100" height="100" fill="${c}" opacity="0.08"/><rect x="18" y="30" width="64" height="40" rx="7" fill="#fff" stroke="${c}" stroke-width="3"/><line x1="18" y1="44" x2="82" y2="44" stroke="${c}" stroke-width="2"/><line x1="18" y1="58" x2="82" y2="58" stroke="${c}" stroke-width="2"/>${[26,42,58,74].flatMap(cx=>[37,51,65].map(cy=>`<circle cx="${cx}" cy="${cy}" r="3.2" fill="${c}"/>`)).join('')}`,
+    Capsule: (c) => `<rect width="100" height="100" fill="${c}" opacity="0.08"/><rect x="22" y="44" width="56" height="22" rx="11" fill="#fff" stroke="${c}" stroke-width="3"/><path d="M50 44h28a11 11 0 0 1 0 22H50z" fill="${c}" opacity="0.8"/>`,
+    Syrup: (c) => `<rect width="100" height="100" fill="${c}" opacity="0.08"/><rect x="37" y="14" width="26" height="12" rx="2.5" fill="${c}"/><path d="M34 26h32v46a8 8 0 0 1-8 8H42a8 8 0 0 1-8-8V26z" fill="#fff" stroke="${c}" stroke-width="3"/><rect x="38" y="46" width="24" height="18" fill="${c}" opacity="0.15"/>`,
+    Suspension: (c) => ICONS.Syrup(c),
+    Injection: (c) => `<rect width="100" height="100" fill="${c}" opacity="0.08"/><rect x="44" y="12" width="12" height="16" rx="2" fill="${c}"/><path d="M40 28h20v44l-10 14-10-14z" fill="#fff" stroke="${c}" stroke-width="3"/><rect x="41" y="50" width="18" height="12" fill="${c}" opacity="0.15"/>`,
+    Inhaler: (c) => `<rect width="100" height="100" fill="${c}" opacity="0.08"/><rect x="34" y="14" width="32" height="44" rx="9" fill="#fff" stroke="${c}" stroke-width="3"/><path d="M28 58h44l-6 28H34z" fill="${c}"/>`,
+    Drops: (c) => `<rect width="100" height="100" fill="${c}" opacity="0.08"/><path d="M50 12c14 18 20 30 20 40a20 20 0 1 1-40 0c0-10 6-22 20-40z" fill="#fff" stroke="${c}" stroke-width="3"/>`,
+    Cream: (c) => `<rect width="100" height="100" fill="${c}" opacity="0.08"/><path d="M32 30h36l4 46a8 8 0 0 1-8 8H36a8 8 0 0 1-8-8z" fill="#fff" stroke="${c}" stroke-width="3"/><rect x="30" y="18" width="40" height="14" rx="3" fill="${c}"/>`,
+    Ointment: (c) => ICONS.Cream(c),
+    Gel: (c) => ICONS.Cream(c),
+    Powder: (c) => `<rect width="100" height="100" fill="${c}" opacity="0.08"/><path d="M30 26h40l8 52a6 6 0 0 1-6 7H28a6 6 0 0 1-6-7z" fill="#fff" stroke="${c}" stroke-width="3"/>`,
+    Sachet: (c) => ICONS.Powder(c),
+    Lozenge: (c) => `<rect width="100" height="100" fill="${c}" opacity="0.08"/><rect x="20" y="40" width="60" height="26" rx="13" fill="#fff" stroke="${c}" stroke-width="3"/><circle cx="50" cy="53" r="6" fill="${c}" opacity="0.6"/>`,
+    Other: (c) => `<rect width="100" height="100" fill="${c}" opacity="0.08"/><rect x="26" y="26" width="48" height="48" rx="10" fill="#fff" stroke="${c}" stroke-width="3"/>`,
+  };
+  const TONES = ['#0f5f3f', '#1d3b5c', '#9a6b07', '#1f6e8c', '#a4273f', '#5b3f9a'];
+  function toneFor(seed) {
+    let h = 0;
+    for (let i = 0; i < String(seed).length; i++) h = (h * 31 + String(seed).charCodeAt(i)) >>> 0;
+    return TONES[h % TONES.length];
+  }
+  function medicineIcon(m) {
+    const c = toneFor(m.id);
+    const draw = ICONS[m.dosageForm] || ICONS.Other;
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">${draw(c)}</svg>`;
+  }
+
+  async function j(path) { const r = await fetch(path); return r.json(); }
+
+  Promise.all([j('site.json'), j('licence.json'), j('pharmacists.json'), j('medicines.json')]).then(([site, licence, pharmacists, meds]) => {
+    document.getElementById('siteName').textContent = site.name;
+    document.getElementById('siteTagline').textContent = site.tagline + ' \u00b7 static preview';
+    document.getElementById('heroHeading').textContent = site.heroHeading || 'Check your medicine before you visit';
+    document.getElementById('heroText').textContent = site.heroText || '';
+    document.getElementById('aboutText').textContent = site.about || '';
+    document.getElementById('addressText').textContent = [site.address.line1, site.address.line2, site.address.city, site.address.state + ' ' + site.address.pincode].filter(Boolean).join(', ');
+    document.getElementById('phoneText').textContent = site.phone;
+
+    const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    document.getElementById('hoursTable').innerHTML = site.openingHours
+      .slice().sort((a, b) => a.day - b.day)
+      .map((h) => `<tr><td>${DAY_NAMES[h.day]}</td><td>${h.closed ? 'Closed' : h.open + ' to ' + h.close}</td></tr>`)
+      .join('');
+
+    document.getElementById('licenceGrid').innerHTML = `
+      <div><dt>Licence holder</dt><dd>${licence.licenceHolder}</dd><dt>Premises address</dt><dd>${licence.premisesAddress}</dd></div>
+      <div><dt>Issuing authority</dt><dd>${licence.issuingAuthority}</dd><dt>Valid until</dt><dd>${licence.validUntil}</dd></div>
+      <div>${licence.numbers.map(n => `<dt>${n.type}</dt><dd>${n.number}</dd>`).join('')}</div>`;
+
+    const ph = pharmacists[0];
+    document.getElementById('pharmacistGrid').innerHTML = ph ? `
+      <div><dt>Name</dt><dd>${ph.fullName}</dd><dt>Qualification</dt><dd>${ph.qualification}</dd></div>
+      <div><dt>Registration number</dt><dd>${ph.registrationNumber}</dd><dt>Council</dt><dd>${ph.council}</dd></div>
+      <div><dt>Duty hours</dt><dd>${ph.dutyHours}</dd></div>` : '<p>No pharmacist published.</p>';
+
+    // --- Medicine grid: client-side search/filter over the baked-in list ---
+    const items = meds.items;
+    const categories = ['All', ...Array.from(new Set(items.map(m => m.category)))];
+    const statuses = [['', 'All'], ['IN_STOCK', 'In stock'], ['LIMITED', 'Limited'], ['OUT_OF_STOCK', 'Out of stock']];
+    let activeCat = 'All', activeStatus = '', q = '';
+
+    const catBox = document.getElementById('categoryFilters');
+    const statusBox = document.getElementById('statusFilters');
+
+    function renderCatFilters() {
+      catBox.innerHTML = '';
+      categories.forEach((c) => {
+        const b = document.createElement('button');
+        b.textContent = c;
+        if (c === activeCat) b.classList.add('active');
+        b.addEventListener('click', () => { activeCat = c; renderCatFilters(); renderMeds(); });
+        catBox.appendChild(b);
+      });
+    }
+    function renderStatusFilters() {
+      statusBox.innerHTML = '';
+      statuses.forEach(([val, label]) => {
+        const b = document.createElement('button');
+        b.textContent = label;
+        if (val === activeStatus) b.classList.add('active');
+        b.addEventListener('click', () => { activeStatus = val; renderStatusFilters(); renderMeds(); });
+        statusBox.appendChild(b);
+      });
+    }
+
+    function renderMeds() {
+      const ql = q.trim().toLowerCase();
+      const filtered = items.filter((m) =>
+        (activeCat === 'All' || m.category === activeCat) &&
+        (!activeStatus || m.status === activeStatus) &&
+        (!ql || [m.name, m.brandName, m.genericName, m.composition].some((s) => s && s.toLowerCase().includes(ql)))
+      );
+      document.getElementById('resultCount').textContent = filtered.length + (filtered.length === 1 ? ' medicine' : ' medicines');
+      document.getElementById('medGrid').innerHTML = filtered.map((m) => `
+        <div class="med-card">
+          <div class="med-art">
+            ${medicineIcon(m)}
+            <span class="chip stock ${m.status}">${m.status.replaceAll('_', ' ')}</span>
+            ${m.isDemo ? '<span class="chip demo">DEMO</span>' : ''}
+          </div>
+          <div class="med-body">
+            <h3>${m.name}</h3>
+            <p>${m.genericName}</p>
+          </div>
+        </div>`).join('');
+    }
+
+    document.getElementById('searchBox').addEventListener('input', (e) => { q = e.target.value; renderMeds(); });
+
+    renderCatFilters();
+    renderStatusFilters();
+    renderMeds();
+  }).catch(() => {
+    document.getElementById('medGrid').innerHTML = '<p>Could not load the baked-in demo data.</p>';
+  });
+})();
+</script>
+</body>
+</html>
