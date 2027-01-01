@@ -1,7 +1,7 @@
 import { Phone, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { STOCK_LABEL, STOCK_STATUSES, type StockStatus } from '@shared/constants.ts';
+import { DOSAGE_FORMS, STOCK_LABEL, STOCK_STATUSES, type StockStatus } from '@shared/constants.ts';
 import type { Counts, PublicMedicine } from '@shared/types.ts';
 import { MedicineIcon } from '@/components/medicine-icon';
 import { Facts, PageHead } from '@/components/site-layout';
@@ -16,6 +16,8 @@ import { cn, formatDateTime, formatShortDate, plural } from '@/lib/utils';
 
 type Result = { items: PublicMedicine[]; total: number; page: number; pages: number; counts: Counts; categories: string[]; manufacturers: string[]; publishedAt: string | null; version: number | null };
 const countOf = (c: Counts, s: StockStatus) => ({ IN_STOCK: c.inStock, LIMITED: c.limited, OUT_OF_STOCK: c.outOfStock })[s];
+const photoOf = (m: PublicMedicine) =>
+  m.photoUrl ?? (m.isDemo ? `/demo-medicines/${(DOSAGE_FORMS as readonly string[]).includes(m.dosageForm) ? m.dosageForm : 'Other'}.png` : null);
 
 export function Medicines() {
   const site = usePublicSite();
@@ -114,8 +116,8 @@ export function Medicines() {
                   <li key={m.id}>
                     <button type="button" onClick={() => setOpen(m)} className="group block w-full overflow-hidden rounded-lg border text-left hover:border-navy-200">
                       <span className="relative block aspect-square bg-secondary/40 p-4">
-                        {m.photoUrl ? (
-                          <img src={m.photoUrl} alt="" className="size-full object-contain transition-transform group-hover:scale-105" />
+                        {photoOf(m) ? (
+                          <img src={photoOf(m)!} alt="" className="size-full object-contain transition-transform group-hover:scale-105" />
                         ) : (
                           <MedicineIcon dosageForm={m.dosageForm} seed={String(m.id)} className="transition-transform group-hover:scale-105" />
                         )}
@@ -144,7 +146,7 @@ export function Medicines() {
         {open && (
           <DialogContent title={open.name} description={open.genericName}>
             <span className="block aspect-square max-h-48 overflow-hidden rounded-lg bg-secondary/40 p-6">
-              {open.photoUrl ? <img src={open.photoUrl} alt="" className="size-full object-contain" /> : <MedicineIcon dosageForm={open.dosageForm} seed={String(open.id)} />}
+              {photoOf(open) ? <img src={photoOf(open)!} alt="" className="size-full object-contain" /> : <MedicineIcon dosageForm={open.dosageForm} seed={String(open.id)} />}
             </span>
             <div className="mt-4 flex flex-wrap items-center gap-2"><StockTag status={open.status} />{open.isDemo && <DemoTag />}</div>
             <Facts
