@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { STOCK_LABEL, STOCK_STATUSES, type StockStatus } from '@shared/constants.ts';
 import type { Counts, PublicMedicine } from '@shared/types.ts';
+import { MedicineIcon } from '@/components/medicine-icon';
 import { Facts, PageHead } from '@/components/site-layout';
 import { Empty, Failed, Loading, Pager } from '@/components/states';
 import { DemoTag, StockTag } from '@/components/status';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { useApi } from '@/lib/api';
 import { tel, usePublicSite, useTitle } from '@/lib/site';
 import { cn, formatDateTime, formatShortDate, plural } from '@/lib/utils';
@@ -109,42 +109,24 @@ export function Medicines() {
             </div>
           ) : (
             <>
-              <ul className="space-y-3 lg:hidden">
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
                 {data.items.map((m) => (
                   <li key={m.id}>
-                    <button type="button" onClick={() => setOpen(m)} className="w-full rounded-lg border p-4 text-left hover:border-navy-200">
-                      <span className="flex items-start justify-between gap-3">
-                        <span className="min-w-0"><span className="block font-semibold text-navy-900">{m.name}</span><span className="block text-sm text-muted-foreground">{m.genericName}</span></span>
-                        <StockTag status={m.status} />
+                    <button type="button" onClick={() => setOpen(m)} className="group block w-full overflow-hidden rounded-lg border text-left hover:border-navy-200">
+                      <span className="relative block aspect-square bg-secondary/40 p-4">
+                        <MedicineIcon dosageForm={m.dosageForm} seed={String(m.id)} className="transition-transform group-hover:scale-105" />
+                        <span className="absolute top-2 right-2"><StockTag status={m.status} className="shadow-sm" /></span>
+                        {m.isDemo && <span className="absolute top-2 left-2"><DemoTag /></span>}
                       </span>
-                      <span className="mt-3 block text-sm">{[m.strength, m.packSize, m.manufacturer].filter(Boolean).join(' · ')}</span>
-                      <span className="mt-1 flex items-center justify-between gap-3 text-xs text-muted-foreground">Updated {formatShortDate(m.updatedAt)}{m.isDemo && <DemoTag />}</span>
+                      <span className="block p-3">
+                        <span className="block truncate font-semibold text-navy-900">{m.name}</span>
+                        <span className="block truncate text-sm text-muted-foreground">{m.genericName}</span>
+                        <span className="mt-1.5 block truncate text-xs text-muted-foreground">{[m.strength, m.packSize].filter(Boolean).join(' · ')}</span>
+                      </span>
                     </button>
                   </li>
                 ))}
               </ul>
-              <div className="hidden overflow-hidden rounded-lg border lg:block">
-                <Table>
-                  <thead><tr><Th>Medicine</Th><Th>Generic name and composition</Th><Th>Strength</Th><Th>Manufacturer</Th><Th>Form and pack</Th><Th>Stock</Th><Th>Updated</Th></tr></thead>
-                  <tbody>
-                    {data.items.map((m) => (
-                      <Tr key={m.id}>
-                        <Td className="min-w-44">
-                          <button type="button" onClick={() => setOpen(m)} className="text-left font-semibold text-navy-900 underline-offset-4 hover:underline">{m.name}</button>
-                          <span className="block text-muted-foreground">Brand: {m.brandName}</span>
-                          {m.isDemo && <DemoTag />}
-                        </Td>
-                        <Td className="max-w-80">{m.genericName}<span className="block text-muted-foreground">{m.composition}</span></Td>
-                        <Td>{m.strength}</Td>
-                        <Td>{m.manufacturer}</Td>
-                        <Td>{m.dosageForm}<span className="block text-muted-foreground">{m.packSize}</span></Td>
-                        <Td><StockTag status={m.status} />{m.quantity != null && <span className="mt-1 block text-xs text-muted-foreground">Quantity {m.quantity}</span>}</Td>
-                        <Td className="whitespace-nowrap text-muted-foreground">{formatShortDate(m.updatedAt)}</Td>
-                      </Tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </div>
               <Pager page={data.page} pages={data.pages} onPage={(p) => { set({ page: String(p) }); window.scrollTo(0, 0); }} />
             </>
           )}
