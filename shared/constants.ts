@@ -35,5 +35,6 @@ export const DOCUMENT_KINDS = {
   PHARMACIST_REGISTRATION: { label: 'Pharmacist registration', accept: ['application/pdf', 'image/jpeg', 'image/png'], maxMb: 10 },
   LOGO: { label: 'Pharmacy logo', accept: ['image/png', 'image/jpeg', 'image/webp'], maxMb: 5 },
   PHARMACIST_PHOTO: { label: 'Pharmacist photograph', accept: ['image/png', 'image/jpeg', 'image/webp'], maxMb: 5 },
+  MEDICINE_PHOTO: { label: 'Medicine photo', accept: ['image/png', 'image/jpeg', 'image/webp'], maxMb: 5 },
 } as const;
 export type DocumentKind = keyof typeof DOCUMENT_KINDS;

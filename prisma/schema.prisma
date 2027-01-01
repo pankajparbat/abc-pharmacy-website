@@ -35,6 +35,7 @@ enum DocumentKind {
   PHARMACIST_REGISTRATION
   LOGO
   PHARMACIST_PHOTO
+  MEDICINE_PHOTO
 }
 
 model AdminUser {
@@ -157,6 +158,8 @@ model Medicine {
   prescriptionRequired Boolean        @default(false) @map("prescription_required")
   isArchived           Boolean        @default(false) @map("is_archived")
   isDemo               Boolean        @default(false) @map("is_demo")
+  photoId              String?        @map("photo_id") @db.Uuid
+  photo                UploadedDocument? @relation("MedicinePhoto", fields: [photoId], references: [id], onDelete: SetNull)
   createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz
   stock                MedicineStock?
@@ -228,6 +231,7 @@ model UploadedDocument {
   licences      PharmacyLicence[]
   photoFor      Pharmacist[]      @relation("Photo")
   registrations Pharmacist[]      @relation("RegistrationDoc")
+  medicinePhotos Medicine[]       @relation("MedicinePhoto")
 
   @@map("uploaded_documents")
 }

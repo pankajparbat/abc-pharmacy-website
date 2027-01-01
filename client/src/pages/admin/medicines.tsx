@@ -2,7 +2,7 @@ import { FileSpreadsheet, Plus } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 import { DOSAGE_FORMS, medicineSchema, STOCK_LABEL, STOCK_STATUSES, type StockStatus } from '@shared/schemas.ts';
 import { Page } from '@/components/admin-ui';
-import { AreaField, SelectField, SwitchField, TextField } from '@/components/fields';
+import { AreaField, FileField, SelectField, SwitchField, TextField } from '@/components/fields';
 import { RecordSheet } from '@/components/record-sheet';
 import { Empty, Failed, Loading, Pager } from '@/components/states';
 import { DemoTag, StockTag } from '@/components/status';
@@ -15,9 +15,9 @@ import { api, useApi } from '@/lib/api';
 import { fillForm, useAction } from '@/lib/form';
 import { ImportMedicines } from './import';
 
-type Row = { id: number; isDemo: boolean; name: string; brandName: string; genericName: string; manufacturer: string; strength: string; dosageForm: string; packSize: string; category: string; prescriptionRequired: boolean; stock: { status: StockStatus } | null };
+type Row = { id: number; isDemo: boolean; name: string; brandName: string; genericName: string; manufacturer: string; strength: string; dosageForm: string; packSize: string; category: string; prescriptionRequired: boolean; photoId: string | null; stock: { status: StockStatus } | null };
 type Result = { items: Row[]; total: number; page: number; pages: number; categories: string[]; manufacturers: string[] };
-const blank = { name: '', brandName: '', genericName: '', manufacturer: '', composition: '', strength: '', dosageForm: 'Tablet', packSize: '', category: '', prescriptionRequired: false, status: 'IN_STOCK' as string };
+const blank = { name: '', brandName: '', genericName: '', manufacturer: '', composition: '', strength: '', dosageForm: 'Tablet', packSize: '', category: '', prescriptionRequired: false, photoId: null as string | null, status: 'IN_STOCK' as string };
 const refresh = ['/admin/medicines', '/admin/stock', '/admin/disclosures/preview', '/admin/dashboard', '/admin/launch'];
 
 export function MedicinesAdmin() {
@@ -49,7 +49,16 @@ export function MedicinesAdmin() {
               <tbody>
                 {data.items.map((m) => (
                   <Tr key={m.id}>
-                    <Td className="min-w-44"><span className="font-medium text-navy-900">{m.name}</span><span className="block text-muted-foreground">{m.category}{m.prescriptionRequired && ', prescription'}</span>{m.isDemo && <DemoTag />}</Td>
+                    <Td className="min-w-44">
+                      <div className="flex items-center gap-2.5">
+                        {m.photoId && <img src={`/api/admin/documents/${m.photoId}/file`} alt="" className="size-9 shrink-0 rounded-md border object-contain" />}
+                        <div>
+                          <span className="font-medium text-navy-900">{m.name}</span>
+                          <span className="block text-muted-foreground">{m.category}{m.prescriptionRequired && ', prescription'}</span>
+                          {m.isDemo && <DemoTag />}
+                        </div>
+                      </div>
+                    </Td>
                     <Td className="min-w-40">{m.genericName}<span className="block text-muted-foreground">{m.strength}</span></Td>
                     <Td>{m.manufacturer}</Td>
                     <Td className="whitespace-nowrap">{m.dosageForm}<span className="block text-muted-foreground">{m.packSize}</span></Td>
@@ -76,7 +85,7 @@ export function MedicinesAdmin() {
       </Card>
       {importing && <ImportMedicines refresh={refresh} onClose={() => setImporting(false)} />}
       {editing && (
-        <RecordSheet title={row ? 'Edit medicine' : 'Add medicine'} schema={medicineSchema} path="/admin/medicines" id={row?.id} refresh={refresh} done="Medicine saved" onClose={() => setEditing(null)} initial={fillForm(blank, row)}>
+        <RecordSheet title={row ? 'Edit medicine' : 'Add medicine'} schema={medicineSchema} path="/admin/medicines" id={row?.id} refresh={refresh} done="Medicine saved" onClose={() => setEditing(null)} initial={fillForm(blank, row, [], ['photoId'])}>
           {(form) => (
             <>
               {row?.isDemo && <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm"><DemoTag className="mr-2" /> You can try editing this one, but it stays demo data and is removed before you go live. Add your own medicines separately.</p>}
@@ -97,6 +106,7 @@ export function MedicinesAdmin() {
               <datalist id="manufacturers">{data?.manufacturers.map((c) => <option key={c} value={c} />)}</datalist>
               {!row && <SelectField label="Stock" field={form.field('status')} options={STOCK_STATUSES.map((s) => ({ value: s, label: STOCK_LABEL[s] }))} />}
               <SwitchField label="Needs a prescription" field={form.field('prescriptionRequired')} />
+              <FileField kind="MEDICINE_PHOTO" image label="Photo" hint="Shown on the public medicine stock page. PNG, JPG or WEBP, up to 5 MB." field={form.field('photoId')} />
             </>
           )}
         </RecordSheet>

@@ -150,6 +150,7 @@ export const medicineSchema = z.object({
   packSize: text(80, 'the pack size'),
   category: text(80, 'a category'),
   prescriptionRequired: z.boolean().default(false),
+  photoId: documentId,
 });
 
 const quantity = z.number().int('Use a whole number').min(0, 'Quantity cannot be negative').max(1_000_000).nullable();

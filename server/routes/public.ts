@@ -62,7 +62,8 @@ publicRoutes.get('/pharmacists', async (_req, res) => {
   );
 });
 
-const publicItem = ({ quantity, ...rest }: SnapshotItem, showQuantities: boolean): PublicMedicine => (showQuantities ? { ...rest, quantity } : rest);
+const publicItem = ({ quantity, photoId, ...rest }: SnapshotItem, showQuantities: boolean): PublicMedicine =>
+  showQuantities ? { ...rest, quantity, photoUrl: fileUrl(photoId) } : { ...rest, photoUrl: fileUrl(photoId) };
 const unique = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b));
 
 publicRoutes.get('/medicines', async (req, res) => {

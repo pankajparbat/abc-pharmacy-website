@@ -59,6 +59,35 @@ const photoId = await upload('PHARMACIST_PHOTO', await sharp(Buffer.from(photoSv
 const licenceDocId = await upload('DRUG_LICENCE', await demoPdf('Drug licence'), 'demo-drug-licence.pdf');
 const registrationDocId = await upload('PHARMACIST_REGISTRATION', await demoPdf('Pharmacist registration'), 'demo-registration.pdf');
 
+// ---------- One shaded demo photo per dosage form, reused across matching medicines ----------
+const SHAPES: Record<string, string> = {
+  Tablet: `<rect x="14" y="26" width="44" height="20" rx="3" fill="url(#m)"/>${[20, 28, 36, 44, 52].map((x) => `<line x1="${x}" y1="26" x2="${x}" y2="46" stroke="#fff" stroke-opacity=".55"/>`).join('')}${[20, 28, 36, 44, 52].map((x) => `<circle cx="${x - 4}" cy="36" r="3.4" fill="#fff"/>`).join('')}`,
+  Capsule: `<g transform="rotate(-20 36 36)"><rect x="14" y="30" width="44" height="14" rx="7" fill="#e8543e"/><rect x="14" y="30" width="22" height="14" rx="7" fill="#fff"/></g>`,
+  Syrup: `<path d="M28 14h16v8l6 6v34a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V28l6-6z" fill="url(#m)"/><rect x="28" y="12" width="16" height="6" rx="1.5" fill="#6b7280"/><rect x="25" y="46" width="22" height="12" fill="#fff" fill-opacity=".85"/>`,
+  Suspension: `<path d="M28 14h16v8l6 6v34a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V28l6-6z" fill="url(#m)"/><rect x="28" y="12" width="16" height="6" rx="1.5" fill="#6b7280"/><rect x="25" y="46" width="22" height="12" fill="#fff" fill-opacity=".85"/>`,
+  Injection: `<rect x="16" y="32" width="36" height="10" rx="2" fill="url(#m)"/><rect x="16" y="32" width="14" height="10" fill="#fff" fill-opacity=".8"/><rect x="52" y="34" width="12" height="2.4" fill="#9aa5b1"/><path d="M50 30l6 2-6 2z" fill="#9aa5b1"/>`,
+  Inhaler: `<rect x="26" y="14" width="20" height="30" rx="5" fill="url(#m)"/><rect x="20" y="42" width="32" height="14" rx="4" fill="#4b5563"/><rect x="30" y="56" width="12" height="6" rx="2" fill="#9aa5b1"/>`,
+  Drops: `<path d="M36 12l10 20a10 10 0 1 1-20 0z" fill="url(#m)"/><rect x="31" y="8" width="10" height="7" rx="1.5" fill="#6b7280"/>`,
+  Cream: `<path d="M24 16h24l3 14-3 30a4 4 0 0 1-4 4H28a4 4 0 0 1-4-4l-3-30z" fill="url(#m)"/><rect x="22" y="12" width="28" height="8" rx="2" fill="#6b7280"/>`,
+  Ointment: `<path d="M24 16h24l3 14-3 30a4 4 0 0 1-4 4H28a4 4 0 0 1-4-4l-3-30z" fill="url(#m)"/><rect x="22" y="12" width="28" height="8" rx="2" fill="#6b7280"/>`,
+  Gel: `<path d="M24 16h24l3 14-3 30a4 4 0 0 1-4 4H28a4 4 0 0 1-4-4l-3-30z" fill="url(#m)"/><rect x="22" y="12" width="28" height="8" rx="2" fill="#6b7280"/>`,
+  Powder: `<path d="M20 18h32l4 38a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z" fill="url(#m)"/><path d="M20 18h32l-2 10H22z" fill="#fff" fill-opacity=".8"/>`,
+  Sachet: `<path d="M16 20h40l-3 34a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4z" fill="url(#m)"/><line x1="16" y1="20" x2="56" y2="20" stroke="#6b7280" stroke-width="3" stroke-dasharray="3 2"/>`,
+  Lozenge: `<ellipse cx="36" cy="36" rx="20" ry="13" fill="url(#m)"/><ellipse cx="36" cy="36" rx="20" ry="13" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>`,
+  Other: `<rect x="18" y="18" width="36" height="36" rx="4" fill="url(#m)"/><path d="M36 26v20M26 36h20" stroke="#fff" stroke-width="3"/>`,
+};
+const medicinePhotoSvg = (dosageForm: string, hue: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 72 72">
+  <defs><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${hue} 55% 58%)"/><stop offset="1" stop-color="hsl(${hue} 55% 42%)"/></linearGradient></defs>
+  <rect width="72" height="72" rx="6" fill="#eef2f5"/>
+  ${SHAPES[dosageForm] ?? SHAPES.Other}
+  <rect y="60" width="72" height="12" fill="#b42318"/>${textPath('DEMO PHOTO', { font: 'semibold', size: 7, cx: 36, y: 68.4, max: 64, fill: '#fff' })}
+</svg>`;
+const dosageFormPhoto: Record<string, string> = {};
+let hue = 0;
+for (const form of Object.keys(SHAPES)) {
+  dosageFormPhoto[form] = await upload('MEDICINE_PHOTO', await sharp(Buffer.from(medicinePhotoSvg(form, (hue += 47) % 360))).png().toBuffer(), `demo-${form.toLowerCase()}.png`);
+}
+
 // ---------- Profile, licence, pharmacist, settings ----------
 await db.pharmacyProfile.create({
   data: {
@@ -165,7 +194,7 @@ for (const [brandName, genericName, composition, strength, dosageForm, packSize,
   await db.medicine.create({
     data: {
       isDemo: true, name: `${brandName} ${dosageForm}`, brandName, genericName, composition, strength, dosageForm, packSize, category,
-      manufacturer: M[Number(maker)]!, prescriptionRequired: rx === 'y',
+      manufacturer: M[Number(maker)]!, prescriptionRequired: rx === 'y', photoId: dosageFormPhoto[dosageForm] ?? null,
       stock: { create: { status: STATUS[s!]!, quantity: Number(qty), updatedAt: new Date(lastPublish.getTime() - 2 * 3600_000) } },
     },
   });

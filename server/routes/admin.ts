@@ -165,6 +165,7 @@ adminRoutes.get('/medicines', async (req, res) => {
 const newMedicineSchema = medicineSchema.extend({ status: z.enum(STOCK_STATUSES).default('OUT_OF_STOCK') });
 adminRoutes.post('/medicines', async (req, res) => {
   const { status, ...input } = parse(newMedicineSchema, req.body);
+  await requireKind(input.photoId, 'MEDICINE_PHOTO', 'photoId');
   const row = await db.medicine.create({ data: { ...input, stock: { create: { status } } } });
   await audit(req, { action: 'created', entity: 'Medicine', entityId: row.id, summary: `${itemLabel(row)} added as ${STOCK_LABEL[status]}` });
   res.status(201).json(row);
@@ -172,6 +173,7 @@ adminRoutes.post('/medicines', async (req, res) => {
 adminRoutes.put('/medicines/:id', async (req, res) => {
   const id = idParam(req);
   const input = parse(medicineSchema, req.body);
+  await requireKind(input.photoId, 'MEDICINE_PHOTO', 'photoId');
   const before = await db.medicine.findUniqueOrThrow({ where: { id } });
   const row = await db.medicine.update({ where: { id }, data: input });
   await audit(req, { action: 'updated', entity: 'Medicine', entityId: id, summary: `${itemLabel(row)} updated`, changes: changesBetween(before, input) });

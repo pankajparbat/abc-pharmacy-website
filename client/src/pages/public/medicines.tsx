@@ -114,7 +114,11 @@ export function Medicines() {
                   <li key={m.id}>
                     <button type="button" onClick={() => setOpen(m)} className="group block w-full overflow-hidden rounded-lg border text-left hover:border-navy-200">
                       <span className="relative block aspect-square bg-secondary/40 p-4">
-                        <MedicineIcon dosageForm={m.dosageForm} seed={String(m.id)} className="transition-transform group-hover:scale-105" />
+                        {m.photoUrl ? (
+                          <img src={m.photoUrl} alt="" className="size-full object-contain transition-transform group-hover:scale-105" />
+                        ) : (
+                          <MedicineIcon dosageForm={m.dosageForm} seed={String(m.id)} className="transition-transform group-hover:scale-105" />
+                        )}
                         <span className="absolute top-2 right-2"><StockTag status={m.status} className="shadow-sm" /></span>
                         {m.isDemo && <span className="absolute top-2 left-2"><DemoTag /></span>}
                       </span>
@@ -139,7 +143,10 @@ export function Medicines() {
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
         {open && (
           <DialogContent title={open.name} description={open.genericName}>
-            <div className="flex flex-wrap items-center gap-2"><StockTag status={open.status} />{open.isDemo && <DemoTag />}</div>
+            <span className="block aspect-square max-h-48 overflow-hidden rounded-lg bg-secondary/40 p-6">
+              {open.photoUrl ? <img src={open.photoUrl} alt="" className="size-full object-contain" /> : <MedicineIcon dosageForm={open.dosageForm} seed={String(open.id)} />}
+            </span>
+            <div className="mt-4 flex flex-wrap items-center gap-2"><StockTag status={open.status} />{open.isDemo && <DemoTag />}</div>
             <Facts
               className="mt-4 text-sm"
               rows={[

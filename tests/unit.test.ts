@@ -9,7 +9,7 @@ import { checksum, diffStock, disclosureTiming, validateDraft } from '../server/
 
 const item = (over: Partial<SnapshotItem> = {}): SnapshotItem => ({
   id: 1, name: 'A', brandName: 'A', genericName: 'g', manufacturer: 'm', composition: 'c', strength: '1 mg', dosageForm: 'Tablet', packSize: '10',
-  category: 'x', prescriptionRequired: false, status: 'IN_STOCK', quantity: 5, updatedAt: '2026-01-01T00:00:00.000Z', ...over,
+  category: 'x', prescriptionRequired: false, status: 'IN_STOCK', quantity: 5, photoId: null, updatedAt: '2026-01-01T00:00:00.000Z', ...over,
 });
 
 describe('disclosure deadline', () => {

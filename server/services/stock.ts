@@ -18,6 +18,7 @@ const FIELDS = {
   packSize: 'Pack size',
   category: 'Category',
   prescriptionRequired: 'Prescription',
+  photoId: 'Photo',
   status: 'Stock',
   quantity: 'Quantity',
 } as const;
@@ -44,6 +45,7 @@ export async function loadDraft(tx: Tx = db): Promise<SnapshotItem[]> {
     prescriptionRequired: m.prescriptionRequired,
     status: m.stock?.status ?? 'OUT_OF_STOCK',
     quantity: m.stock?.quantity ?? null,
+    photoId: m.photoId,
     updatedAt: (m.stock?.updatedAt ?? m.updatedAt).toISOString(),
     isDemo: m.isDemo,
   }));
@@ -65,6 +67,7 @@ export const itemLabel = (i: Pick<SnapshotItem, 'name' | 'packSize'>) => `${i.na
 const show = (field: Field, item: SnapshotItem) => {
   if (field === 'status') return STOCK_LABEL[item.status];
   if (field === 'prescriptionRequired') return item.prescriptionRequired ? 'Required' : 'Not required';
+  if (field === 'photoId') return item.photoId ? 'Has a photo' : 'No photo';
   return String(item[field] ?? 'not given') || 'not given';
 };
 

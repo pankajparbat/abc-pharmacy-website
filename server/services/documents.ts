@@ -83,6 +83,7 @@ export async function findPublicDocument(id: string) {
         { kind: 'LOGO', logoFor: { some: {} } },
         { kind: 'PHARMACIST_PHOTO', photoFor: { some: { isPublished: true } } },
         { kind: 'DRUG_LICENCE', licences: { some: { isPublished: true, showDocument: true } } },
+        { kind: 'MEDICINE_PHOTO', medicinePhotos: { some: { isArchived: false } } },
       ],
     },
   });

@@ -15,10 +15,11 @@ export type SnapshotItem = {
   prescriptionRequired: boolean;
   status: StockStatus;
   quantity: number | null;
+  photoId: string | null;
   updatedAt: string;
   isDemo?: boolean;
 };
-export type PublicMedicine = Omit<SnapshotItem, 'quantity'> & { quantity?: number | null };
+export type PublicMedicine = Omit<SnapshotItem, 'quantity' | 'photoId'> & { quantity?: number | null; photoUrl: string | null };
 
 export type StockChange = {
   type: 'added' | 'removed' | 'changed';
