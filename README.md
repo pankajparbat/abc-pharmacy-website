@@ -5,7 +5,7 @@ A website and admin dashboard for **one** medical store: public stock, licence a
 ## Run it on this computer
 
 ```bash
-./start.sh
+bash start.sh
 ```
 
 This starts a private PostgreSQL database, loads demo data the first time, and opens:
@@ -13,7 +13,7 @@ This starts a private PostgreSQL database, loads demo data the first time, and o
 - Website: http://localhost:5173
 - Admin: http://localhost:5173/admin (sign in with the `SEED_ADMIN_` values in `.env`)
 
-To erase everything and reload the demo data, keep `./start.sh` running and use:
+To erase everything and reload the demo data, keep `bash start.sh` running and use:
 
 ```bash
 npm run db:seed -- --reset
